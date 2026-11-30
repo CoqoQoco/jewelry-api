@@ -16,6 +16,8 @@ namespace jewelry.Model.Receipt.Gem.Inbound
         public string? Pass { get; set; }
         public DateTimeOffset RequestDate { get; set; }
         public IEnumerable<InboundItem> Gems { get; set; } = new List<InboundItem>();
+        public bool LinkPlan { get; set; }
+        public List<InboundExpectedLink>? ExpectedLinks { get; set; }
     }
     public class InboundItem
     {

@@ -41,6 +41,7 @@ namespace Jewelry.Service.Receipt.Gem
 
         IQueryable<ListResponse> ListTransection(ListSearch request);
         Task<string> InboundGem(InboundRequest request);
+        Task<PreviewInboundPlanLinkResponse> PreviewInboundPlanLink(PreviewInboundPlanLinkRequest request);
         Task<string> OutboundGem(OutboundRequest request);
 
         IQueryable<PicklistResponse> Picklist(PicklistFilter request);
@@ -478,11 +479,172 @@ namespace Jewelry.Service.Receipt.Gem
                 }
 
                 await _jewelryContext.SaveChangesAsync();
+
+                if (request.LinkPlan && request.Type == 3 && newInbounds.Any())
+                {
+                    await LinkInboundToPlan(request, newInbounds, runningNo);
+                }
+
                 scope.Complete();
             }
 
             return runningNo;
         }
+
+        private static List<PlanInboundLinkMatcher.GemInput> ToMatcherInput(IEnumerable<(string Code, decimal Qty, decimal Weight)> gems)
+            => gems.Select(g => new PlanInboundLinkMatcher.GemInput(g.Code, g.Qty, g.Weight)).ToList();
+
+        private static PreviewInboundPlanLinkItem ToPreviewItem(PlanInboundLinkMatcher.MatchItem m) => new PreviewInboundPlanLinkItem()
+        {
+            Code = m.Code,
+            ReceiveQty = m.ReceiveQty,
+            ReceiveWeight = m.ReceiveWeight,
+            Result = m.Result,
+            ItemNo = m.ItemNo,
+            OutboundRunning = m.OutboundRunning,
+            RowQty = m.RowQty,
+            RowWeight = m.RowWeight,
+            RemainQty = m.RemainQty,
+            RemainWeight = m.RemainWeight,
+        };
+
+        private static PlanInboundLinkMatcher.PlanRow ToPlanRow(TbtProductionPlanStatusDetailGem r) =>
+            new PlanInboundLinkMatcher.PlanRow(r.ItemNo, r.GemCode, r.OutboundRunning, r.IsActive, r.GemQty ?? 0, r.GemWeight ?? 0);
+
+        public async Task<PreviewInboundPlanLinkResponse> PreviewInboundPlanLink(PreviewInboundPlanLinkRequest request)
+        {
+            var response = new PreviewInboundPlanLinkResponse();
+            var planRef = PlanGemReturnRules.ParsePlanRef(request.JobNoOrPO);
+
+            TbtProductionPlan? plan = null;
+            if (request.Type == 3 && planRef.HasValue)
+            {
+                var wo = planRef.Value.Wo;
+                var woNumber = planRef.Value.WoNumber;
+                plan = await _jewelryContext.TbtProductionPlan
+                    .Include(x => x.StatusNavigation)
+                    .FirstOrDefaultAsync(x => x.Wo == wo && x.WoNumber == woNumber && x.IsActive != false);
+            }
+
+            if (plan != null)
+            {
+                response.Plan = new PreviewInboundPlanLinkPlan()
+                {
+                    ProductionPlanId = plan.Id,
+                    Wo = plan.Wo,
+                    WoNumber = plan.WoNumber,
+                    Status = plan.Status,
+                    StatusName = plan.StatusNavigation?.NameTh,
+                };
+            }
+
+            response.PlanIssue = PlanInboundLinkMatcher.PlanIssue(request.Type, planRef, plan != null, plan?.Status ?? 0);
+            if (response.PlanIssue != null || plan == null)
+            {
+                return response;
+            }
+
+            var planId = plan.Id;
+            var rows = await _jewelryContext.TbtProductionPlanStatusDetailGem
+                .AsNoTracking()
+                .Where(x => x.ProductionPlanId == planId && x.IsActive && x.OutboundRunning != null)
+                .ToListAsync();
+
+            var matches = PlanInboundLinkMatcher.Match(
+                ToMatcherInput(request.Gems.Select(g => (g.Code, g.ReceiveQty, g.ReceiveQtyWeight))),
+                rows.Select(ToPlanRow));
+            response.Items = matches.Select(ToPreviewItem).ToList();
+            return response;
+        }
+
+        private async Task LinkInboundToPlan(InboundRequest request, List<TbtStockGemTransection> lines, string runningNo)
+        {
+            const string changed = "ข้อมูลพลอยในใบงานเปลี่ยนไปแล้ว กรุณาตรวจใหม่";
+            var expected = request.ExpectedLinks ?? new List<InboundExpectedLink>();
+            if (!expected.Any())
+            {
+                throw new HandleException("ไม่มีรายการพลอยที่ต้องเอาออกจากใบงาน");
+            }
+
+            var planRef = PlanGemReturnRules.ParsePlanRef(request.JobNoOrPO);
+            TbtProductionPlan? plan = null;
+            if (planRef.HasValue)
+            {
+                var wo = planRef.Value.Wo;
+                var woNumber = planRef.Value.WoNumber;
+                plan = await _jewelryContext.TbtProductionPlan
+                    .FirstOrDefaultAsync(x => x.Wo == wo && x.WoNumber == woNumber && x.IsActive != false);
+            }
+            var issue = PlanInboundLinkMatcher.PlanIssue(request.Type, planRef, plan != null, plan?.Status ?? 0);
+            if (issue != null || plan == null)
+            {
+                throw new HandleException(issue == PlanInboundLinkMatcher.IssueCompleted
+                    ? "ใบงานสำเร็จแล้ว เอาพลอยออกจากใบงานไม่ได้"
+                    : "ไม่พบใบงานที่อ้างอิง เอาพลอยออกจากใบงานไม่ได้");
+            }
+
+            var planId = plan.Id;
+            var rows = await _jewelryContext.TbtProductionPlanStatusDetailGem
+                .FromSqlInterpolated($"SELECT * FROM tbt_production_plan_status_detail_gem WHERE production_plan_id = {planId} AND is_active = true AND outbound_running IS NOT NULL FOR UPDATE")
+                .ToListAsync();
+
+            var matches = PlanInboundLinkMatcher.Match(
+                ToMatcherInput(request.Gems.Select(g => (g.Code, g.ReceiveQty, g.ReceiveQtyWeight))),
+                rows.Select(ToPlanRow));
+
+            var remarkBase = "รับคืนผ่านหน้ารับเข้าคลัง";
+            if (!string.IsNullOrWhiteSpace(request.Remark))
+            {
+                remarkBase += " : " + request.Remark;
+            }
+
+            foreach (var exp in expected.GroupBy(x => new { x.Code, x.ItemNo }).Select(g => g.First()))
+            {
+                var m = matches.FirstOrDefault(x => x.Code == exp.Code && x.ItemNo == exp.ItemNo);
+                if (m == null || !m.IsLinkable
+                    || !PlanInboundLinkMatcher.SameValue(m.RowQty, exp.ExpectedQty)
+                    || !PlanInboundLinkMatcher.SameValue(m.RowWeight, exp.ExpectedWeight))
+                {
+                    throw new HandleException(changed);
+                }
+
+                var row = rows.First(r => r.ItemNo == m.ItemNo);
+                foreach (var line in lines.Where(l => l.Code == m.Code))
+                {
+                    _jewelryContext.TbtProductionPlanGemReturn.Add(new TbtProductionPlanGemReturn()
+                    {
+                        ProductionPlanId = row.ProductionPlanId,
+                        HeaderId = row.HeaderId,
+                        ItemNo = row.ItemNo,
+                        OutboundRunning = row.OutboundRunning,
+                        GemCode = row.GemCode,
+                        ReturnQty = line.Qty,
+                        ReturnWeight = line.QtyWeight,
+                        Mode = PlanGemReturnRules.ModeLinkExisting,
+                        InboundTransectionId = line.Id,
+                        InboundRunning = runningNo,
+                        Reason = "OTHER",
+                        Remark = remarkBase,
+                        CreateBy = CurrentUsername,
+                        CreateDate = DateTime.UtcNow,
+                    });
+                }
+
+                if (m.Result == PlanInboundLinkMatcher.LinkFull)
+                {
+                    row.IsActive = false;
+                }
+                else
+                {
+                    row.GemQty = m.RemainQty;
+                    row.GemWeight = m.RemainWeight;
+                }
+                _jewelryContext.TbtProductionPlanStatusDetailGem.Update(row);
+            }
+
+            await _jewelryContext.SaveChangesAsync();
+        }
+
         public async Task<string> OutboundGem(OutboundRequest request)
         {
             var runningNo = string.Empty;

@@ -142,6 +142,21 @@ namespace Jewelry.Api.Controllers.Receipt
                 return BadRequest(new NotFoundResponse() { Message = ex.Message });
             }
         }
+        [Route("PreviewInboundPlanLink")]
+        [HttpPost]
+        [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(PreviewInboundPlanLinkResponse))]
+        public async Task<IActionResult> PreviewInboundPlanLink([FromBody] PreviewInboundPlanLinkRequest request)
+        {
+            try
+            {
+                var result = await _service.PreviewInboundPlanLink(request);
+                return Ok(result);
+            }
+            catch (HandleException ex)
+            {
+                return BadRequest(new NotFoundResponse() { Message = ex.Message });
+            }
+        }
         [Route("OutboundGem")]
         [HttpPost]
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(string))]
