@@ -1369,11 +1369,18 @@ namespace Jewelry.Service.Mold
         }
         public async Task<string> NewPlanStore(PlanStoreRequest request)
         {
+            var code = (request.Code ?? string.Empty).Trim().ToUpper();
+            var moldCode = (request.MoldCode ?? string.Empty).Trim().ToUpper();
+            if (string.IsNullOrEmpty(code))
+            {
+                throw new HandleException("โปรดระบุรหัสเเม่พิมพ์");
+            }
+
             #region *** validate ***
             var codeplan = (from item in _jewelryContext.TbtProductMoldPlanStore
-                            where item.CodePlan == request.MoldCode
+                            where item.CodePlan == moldCode
                             && item.PlanId == request.PlanId
-                            && item.Code == request.Code
+                            && item.Code == code
                             select item).FirstOrDefault();
             if (codeplan != null)
             {
@@ -1393,9 +1400,9 @@ namespace Jewelry.Service.Mold
             }
 
 
-            if (design.CodePlan != request.MoldCode.ToUpper())
+            if (design.CodePlan != moldCode)
             {
-                var dubplicateMold = designList.FirstOrDefault(x => x.CodePlan == request.MoldCode.ToUpper());
+                var dubplicateMold = designList.FirstOrDefault(x => x.CodePlan == moldCode);
                 if (dubplicateMold != null)
                 {
                     throw new HandleException("ไม่สามารถสร้างรหัสเเม่พิมพ์ซ้ำได้");
@@ -1424,13 +1431,12 @@ namespace Jewelry.Service.Mold
             }
 
             var mold = (from item in _jewelryContext.TbtProductMold
-                        where item.Code == request.Code.ToUpper()
-                        && item.IsActive == false
+                        where item.Code == code
                         select item).FirstOrDefault();
 
             if (mold != null)
             {
-                throw new HandleException($"มีข้อมูลเเม่พิมพ์สำเร็จรหัส {request.Code.ToUpper()} อยู่เเล้ว ไม่สามารถสร้างรายการซ้ำได้");
+                throw new HandleException($"มีข้อมูลเเม่พิมพ์สำเร็จรหัส {code} อยู่เเล้ว ไม่สามารถสร้างรายการซ้ำได้");
             }
 
 
@@ -1448,7 +1454,7 @@ namespace Jewelry.Service.Mold
                 _jewelryContext.TbtProductMoldPlan.Update(plan);
                 await _jewelryContext.SaveChangesAsync();
 
-                design.CodePlan = request.MoldCode.ToUpper();
+                design.CodePlan = moldCode;
                 design.UpdateBy = CurrentUsername;
                 design.UpdateDate = DateTime.UtcNow;
 
@@ -1458,9 +1464,9 @@ namespace Jewelry.Service.Mold
 
                 var store = new TbtProductMoldPlanStore()
                 {
-                    CodePlan = request.MoldCode,
+                    CodePlan = moldCode,
                     PlanId = plan.Id,
-                    Code = request.Code,
+                    Code = code,
 
                     QtySend = 0,
                     QtyReceive = 0,
@@ -1488,7 +1494,7 @@ namespace Jewelry.Service.Mold
                     var img = request.Images[0];
                     try
                     {
-                        string fileName = $"{request.Code.ToUpper().Trim()}-Mold.png";
+                        string fileName = $"{code}-Mold.png";
 
                         // Upload to Azure Blob Storage (Single Container Architecture)
                         using var stream = img.OpenReadStream();
@@ -1513,12 +1519,19 @@ namespace Jewelry.Service.Mold
                 }
 
                 _jewelryContext.TbtProductMoldPlanStore.Add(store);
-                await _jewelryContext.SaveChangesAsync();
+                try
+                {
+                    await _jewelryContext.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    throw new HandleException($"ไม่สามารถบันทึกเเม่พิมพ์รหัส {code} ได้ อาจมีรหัสนี้อยู่เเล้ว กรุณาตรวจสอบอีกครั้ง");
+                }
 
                 ///create mold
                 var addMold = new TbtProductMold()
                 {
-                    Code = request.Code.Trim().ToUpper(),
+                    Code = code,
                     Category = design.CategoryCodeNavigation.NameTh,
                     CategoryCode = design.CategoryCodeNavigation.Code,
                     Description = request.Remark,
@@ -1533,7 +1546,14 @@ namespace Jewelry.Service.Mold
                     PlanId = plan.Id
                 };
                 _jewelryContext.TbtProductMold.Add(addMold);
-                await _jewelryContext.SaveChangesAsync();
+                try
+                {
+                    await _jewelryContext.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    throw new HandleException($"ไม่สามารถบันทึกเเม่พิมพ์รหัส {code} ได้ อาจมีรหัสนี้อยู่เเล้ว กรุณาตรวจสอบอีกครั้ง");
+                }
 
                 scope.Complete();
             }
