@@ -33,8 +33,22 @@ public class TicketService : BaseService, ITicketService
         _blobStorage = blobStorage;
     }
 
+    private bool IsDevCaller() =>
+        CurrentUserRoles.Any(r => string.Equals(r, "Dev", StringComparison.OrdinalIgnoreCase));
+
+    private IQueryable<TbtTicket> VisibleTickets()
+    {
+        var query = _jewelryContext.TbtTicket.AsQueryable();
+        if (!IsDevCaller())
+            query = query.Where(x => x.Type != TicketType.Audit);
+        return query;
+    }
+
     public async Task<string> CreateTicket(CreateTicketRequest request)
     {
+        if (request.Type != TicketType.Bug && request.Type != TicketType.Feature && request.Type != TicketType.Audit)
+            throw new HandleException("ประเภทใบงานไม่ถูกต้อง");
+
         var ticketNo = await _runningNumber.GenerateRunningNumber("TK");
 
         string? screenshotUrl = null;
@@ -103,7 +117,7 @@ public class TicketService : BaseService, ITicketService
 
     public async Task<DataSourceResult> SearchTicket(SearchTicketRequest request)
     {
-        var query = _jewelryContext.TbtTicket
+        var query = VisibleTickets()
             .AsNoTracking()
             .Include(x => x.StatusNavigation)
             .AsQueryable();
@@ -389,7 +403,7 @@ public class TicketService : BaseService, ITicketService
 
     public async Task<string> UpdateTicketStatus(UpdateTicketStatusRequest request)
     {
-        var ticket = _jewelryContext.TbtTicket
+        var ticket = VisibleTickets()
             .Where(x => x.Id == request.TicketId)
             .SingleOrDefault();
 
@@ -412,7 +426,7 @@ public class TicketService : BaseService, ITicketService
 
     public async Task<string> UpdateTicketDev(UpdateTicketDevRequest request)
     {
-        var ticket = _jewelryContext.TbtTicket
+        var ticket = VisibleTickets()
             .Where(x => x.Id == request.TicketId)
             .SingleOrDefault();
 
@@ -435,7 +449,7 @@ public class TicketService : BaseService, ITicketService
     {
         TicketDeployRules.ValidateRequest(request.DeployStatus, request.CommitUi, request.CommitApi);
 
-        var ticket = await _jewelryContext.TbtTicket
+        var ticket = await VisibleTickets()
             .Where(x => x.Id == request.TicketId)
             .SingleOrDefaultAsync();
 
@@ -457,7 +471,7 @@ public class TicketService : BaseService, ITicketService
 
     public async Task<string> AddTicketLog(AddTicketLogRequest request)
     {
-        var ticket = _jewelryContext.TbtTicket
+        var ticket = VisibleTickets()
             .Where(x => x.Id == request.TicketId)
             .SingleOrDefault();
 
@@ -476,7 +490,7 @@ public class TicketService : BaseService, ITicketService
         if (!validTypes.Contains(request.Type))
             throw new HandleException($"Type ไม่ถูกต้อง ต้องเป็น analysis, response หรือ change");
 
-        var ticket = _jewelryContext.TbtTicket
+        var ticket = VisibleTickets()
             .Where(x => x.Id == request.TicketId)
             .SingleOrDefault();
 
@@ -510,7 +524,7 @@ public class TicketService : BaseService, ITicketService
     public async Task<string> DeleteTicketComment(DeleteTicketCommentRequest request)
     {
         var comment = await _jewelryContext.TbtTicketComment
-            .Where(x => x.Id == request.CommentId && x.IsActive)
+            .Where(x => x.Id == request.CommentId && x.IsActive && VisibleTickets().Any(t => t.Id == x.TicketId))
             .SingleOrDefaultAsync();
 
         if (comment == null)
@@ -553,7 +567,7 @@ public class TicketService : BaseService, ITicketService
 
     public async Task<int> CountOpen()
     {
-        return await _jewelryContext.TbtTicket.CountAsync(x => x.Status == 1 || x.Status == 2);
+        return await VisibleTickets().CountAsync(x => x.Status == 1 || x.Status == 2);
     }
 
     public async Task<TicketDashboardResponse> GetTicketDashboard(TicketDashboardRequest request)
@@ -575,7 +589,7 @@ public class TicketService : BaseService, ITicketService
 
     private async Task<TicketSummary> GetTicketSummary()
     {
-        var summary = await _jewelryContext.TbtTicket
+        var summary = await VisibleTickets()
             .GroupBy(x => 1)
             .Select(g => new TicketSummary
             {
@@ -587,6 +601,7 @@ public class TicketService : BaseService, ITicketService
                 Cancelled = g.Count(x => x.Status == 5),
                 Bug = g.Count(x => x.Type == 1),
                 Feature = g.Count(x => x.Type == 2),
+                Audit = g.Count(x => x.Type == 3),
                 Unanalyzed = g.Count(x => x.DevAnalysis == null && (x.Status == 1 || x.Status == 2))
             })
             .FirstOrDefaultAsync();
@@ -603,7 +618,7 @@ public class TicketService : BaseService, ITicketService
 
     private async Task<List<TicketStatusBreakdown>> GetTicketByStatus()
     {
-        return await (from t in _jewelryContext.TbtTicket
+        return await (from t in VisibleTickets()
                       join s in _jewelryContext.TbmTicketStatus on t.Status equals s.Id
                       group new { t, s } by new { t.Status, s.NameTh, s.NameEn } into g
                       select new TicketStatusBreakdown
@@ -620,7 +635,7 @@ public class TicketService : BaseService, ITicketService
 
     private async Task<List<TicketTopicBreakdown>> GetTicketByTopic()
     {
-        return await _jewelryContext.TbtTicket
+        return await VisibleTickets()
             .GroupBy(x => new { x.TopicRoute, x.TopicName })
             .Select(g => new TicketTopicBreakdown
             {
@@ -634,7 +649,7 @@ public class TicketService : BaseService, ITicketService
 
     private async Task<List<TicketTrend>> GetTicketTrend(DateTimeOffset startDate, DateTimeOffset endDate)
     {
-        return await _jewelryContext.TbtTicket
+        return await VisibleTickets()
             .Where(x => x.CreateDate >= startDate.UtcDateTime && x.CreateDate <= endDate.UtcDateTime)
             .GroupBy(x => x.CreateDate.Date)
             .Select(g => new TicketTrend
@@ -650,7 +665,7 @@ public class TicketService : BaseService, ITicketService
     private async Task<TicketAging> GetTicketAging()
     {
         var nowDate = DateTime.UtcNow.Date;
-        var createDates = await _jewelryContext.TbtTicket
+        var createDates = await VisibleTickets()
             .Where(x => x.Status == 1 || x.Status == 2)
             .Select(x => x.CreateDate)
             .ToListAsync();

@@ -22,6 +22,7 @@ namespace jewelry.Model.Ticket.Dashboard
         public int Cancelled { get; set; }
         public int Bug { get; set; }
         public int Feature { get; set; }
+        public int Audit { get; set; }
         public int Unanalyzed { get; set; }
         public decimal ResolvedRate { get; set; }
     }
