@@ -80,12 +80,30 @@ namespace Jewelry.Service.Stock.Product
             }
             if (!string.IsNullOrEmpty(request.Mold))
             {
-                pieces = pieces.Where(x => x.SkuCodeNavigation.MoldDesign != null && x.SkuCodeNavigation.MoldDesign.Contains(request.Mold));
+                var moldUpper = request.Mold.ToUpper();
+                pieces = pieces.Where(x => x.SkuCodeNavigation.MoldDesign != null && x.SkuCodeNavigation.MoldDesign.ToUpper().Contains(moldUpper));
             }
             if (!string.IsNullOrWhiteSpace(request.WoText))
             {
                 var woKeyword = new string(request.WoText.Where(c => c != '-' && !char.IsWhiteSpace(c)).ToArray()).ToLower();
-                if (woKeyword != "")
+                if (woKeyword != "" && request.WoTextExact == true)
+                {
+                    var rawWo = request.WoText.Trim();
+                    var dashIdx = rawWo.LastIndexOf('-');
+                    string? woLeft = null;
+                    int? woNum = null;
+                    if (dashIdx > 0 && int.TryParse(rawWo.Substring(dashIdx + 1).Trim(), out var parsedNum))
+                    {
+                        woLeft = new string(rawWo.Substring(0, dashIdx).Where(c => !char.IsWhiteSpace(c)).ToArray()).ToLower();
+                        woNum = parsedNum;
+                    }
+                    pieces = pieces.Where(x =>
+                        (x.Wo ?? "").Replace("-", "").Replace(" ", "").ToLower() == woKeyword
+                        || (x.WoNumber != null
+                            && ((x.Wo ?? "").Replace("-", "").Replace(" ", "").ToLower() + x.WoNumber.Value.ToString()) == woKeyword)
+                        || (woNum != null && x.WoNumber == woNum && (x.Wo ?? "").Trim().ToLower() == woLeft));
+                }
+                else if (woKeyword != "")
                 {
                     pieces = pieces.Where(x => ((x.Wo ?? "") + (x.WoNumber != null ? x.WoNumber.Value.ToString() : "")).ToLower().Contains(woKeyword));
                 }
@@ -119,7 +137,8 @@ namespace Jewelry.Service.Stock.Product
             }
             if (!string.IsNullOrEmpty(request.ProductNumber))
             {
-                pieces = pieces.Where(x => x.ProductCode.Contains(request.ProductNumber));
+                var productNumberUpper = request.ProductNumber.ToUpper();
+                pieces = pieces.Where(x => x.ProductCode.ToUpper().Contains(productNumberUpper));
             }
             if (request.ProductNumbers != null && request.ProductNumbers.Any())
             {

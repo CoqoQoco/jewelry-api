@@ -215,7 +215,8 @@ namespace Jewelry.Service.Stock.PriceSanity
             foreach (var prop in typeof(jewelry.Model.Stock.Product.List.Search).GetProperties())
             {
                 if (prop.Name == nameof(jewelry.Model.Stock.Product.List.Search.IncludeLastMovement)
-                    || prop.Name == nameof(jewelry.Model.Stock.Product.List.Search.MaterialMatchAll)) continue;
+                    || prop.Name == nameof(jewelry.Model.Stock.Product.List.Search.MaterialMatchAll)
+                    || prop.Name == nameof(jewelry.Model.Stock.Product.List.Search.WoTextExact)) continue;
                 var v = prop.GetValue(f);
                 if (v == null) continue;
                 if (v is string str) { if (!string.IsNullOrWhiteSpace(str)) return true; continue; }
