@@ -23,6 +23,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Jewelry.Service\Jewelry.Service.csproj" />
+    <ProjectReference Include="..\Jewelry.Api\Jewelry.Api.csproj" />
   </ItemGroup>
 
 </Project>

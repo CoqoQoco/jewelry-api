@@ -50,6 +50,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(MasterWorkerProductionTypeResponse))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        // master data for dropdowns: login only, no per-action permission
         public IActionResult GetWorkerProductionType()
         {
             try
@@ -68,6 +69,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<ListWorkerProductionResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "stock-gem:view", "executive:view")]
         public DataSourceResult Search([FromBody] ListWorkerProductionRequest request)
         {
             try
@@ -86,6 +88,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(string))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:create")]
         public async Task<IActionResult> Create([FromBody] CreateProductionWorkerRequest request)
         {
             try
@@ -103,6 +106,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(string))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:edit")]
         public async Task<IActionResult> Update([FromBody] UpdateProductionWorkerRequest request)
         {
             try
@@ -121,6 +125,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(SearchWorkerWagesResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view")]
         public IActionResult SearchWorkerWages([FromBody] SearchWorkerWagesRequest request)
         {
             try
@@ -139,6 +144,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(SearchWorkerWagesResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "stock-gem:view", "executive:view")]
         public IActionResult SearchWorkerActiveStatus([FromBody] SearchWorkerWagesRequest request)
         {
             try
@@ -158,6 +164,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<ReportWorkerWagesRequest>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view")]
         public DataSourceResult Report([FromBody] ReportWorkerWagesRequest request)
         {
             try
@@ -177,6 +184,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<ReportWorkerWagesByWorkerResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view")]
         public DataSourceResult ReportByWorker([FromBody] ReportWorkerWagesRequest request)
         {
             try
@@ -196,6 +204,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(ReportWorkerSummeryResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view")]
         public IActionResult SummeryReport([FromBody] ReportWorkerWagesRequest request)
         {
             try
@@ -216,6 +225,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<TrackingWorkerResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "stock-gem:view", "executive:view")]
         public DataSourceResult TrackingWorkerRequest([FromBody] TrackingWorkerRequest request)
         {
             try
@@ -235,6 +245,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(GoldLossSlipResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:edit")]
         public async Task<IActionResult> CreateGoldLossSlip([FromBody] CreateGoldLossSlipRequest request)
         {
             try
@@ -253,6 +264,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(List<GoldLossSlipSummaryResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public IActionResult ListGoldLossSlip([FromBody] ListGoldLossSlipRequest request)
         {
             try
@@ -271,6 +283,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(GoldLossSlipResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public IActionResult GetGoldLossSlip([FromBody] GetGoldLossSlipRequest request)
         {
             try
@@ -289,6 +302,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:edit")]
         public async Task<IActionResult> CancelGoldLossSlip([FromBody] CancelGoldLossSlipRequest request)
         {
             try
@@ -307,6 +321,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<ReportGoldLossSlipByWorkerResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public DataSourceResult ReportGoldLossSlipByWorker([FromBody] ReportGoldLossSlipByWorkerRequest request)
         {
             try
@@ -325,6 +340,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(List<SearchGoldLossTangJobsResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public IActionResult SearchGoldLossTangJobs([FromBody] SearchGoldLossTangJobsRequest request)
         {
             try
@@ -343,6 +359,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(GoldLossTangSlipResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("production:edit")]
         public async Task<IActionResult> CreateGoldLossTangSlip([FromBody] CreateGoldLossTangSlipRequest request)
         {
             try
@@ -361,6 +378,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<GoldLossTangSlipSummaryResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public DataSourceResult ListGoldLossTangSlip([FromBody] ListGoldLossTangSlipRequest request)
         {
             try
@@ -379,6 +397,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<ReportGoldLossTangByWorkerResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public DataSourceResult ReportGoldLossTangByWorker([FromBody] ReportGoldLossTangByWorkerRequest request)
         {
             try
@@ -397,6 +416,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(ReportGoldLossTangMonthlyResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public IActionResult ReportGoldLossTangMonthly([FromBody] ReportGoldLossTangMonthlyRequest request)
         {
             try
@@ -415,6 +435,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(GoldLossTangSlipResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public IActionResult GetGoldLossTangSlip([FromBody] GetGoldLossTangSlipRequest request)
         {
             try
@@ -433,6 +454,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("production:edit")]
         public async Task<IActionResult> CancelGoldLossTangSlip([FromBody] CancelGoldLossTangSlipRequest request)
         {
             try
@@ -451,6 +473,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(jewelry.Model.Worker.WagesByProcess.SearchResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view")]
         public IActionResult WagesByProcess([FromBody] jewelry.Model.Worker.WagesByProcess.SearchRequest request)
         {
             try
@@ -469,6 +492,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(jewelry.Model.Worker.WagesMonthlyTrend.SearchResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view")]
         public IActionResult WagesMonthlyTrend([FromBody] jewelry.Model.Worker.WagesMonthlyTrend.SearchRequest request)
         {
             try
@@ -487,6 +511,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(GoldLossTangLineOptionsResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("worker:view", "production:view", "executive:view")]
         public IActionResult GetGoldLossTangLineOptions()
         {
             try
@@ -505,6 +530,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(GoldLossTangSlipResponse))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK)]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("production:edit")]
         public async Task<IActionResult> UpdateGoldLossTangSlip([FromBody] UpdateGoldLossTangSlipRequest request)
         {
             try

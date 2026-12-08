@@ -34,6 +34,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<SearchCustomerResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("customer:view", "sale:view", "production:view")]
         public DataSourceResult Search([FromBody] SearchCustomerRequest request)
         {
             try
@@ -53,6 +54,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)System.Net.HttpStatusCode.Accepted, Type = typeof(IQueryable<SearchCustomerResponse>))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.OK, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)System.Net.HttpStatusCode.Unauthorized)]
+        [RequirePermission("customer:view", "sale:view", "production:view")]
         public DataSourceResult SearchCustomer([FromBody] SearchCustomerRequest request)
         {
             try
@@ -71,6 +73,7 @@ namespace Jewelry.Api.Controllers
         [HttpGet]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(NextCustomerCodeResponse))]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("customer:create", "sale:create")]
         public async Task<IActionResult> NextCode([FromQuery] string prefix)
         {
             try
@@ -89,6 +92,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(string))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("customer:create", "sale:create")]
         public async Task<IActionResult> CreateCustomer([FromBody] CreateCustomerRequest request)
         {
             try
@@ -107,6 +111,7 @@ namespace Jewelry.Api.Controllers
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(string))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("customer:edit", "sale:create")]
         public async Task<IActionResult> UpdateCustomer([FromBody] UpdateCustomerRequest request)
         {
             try

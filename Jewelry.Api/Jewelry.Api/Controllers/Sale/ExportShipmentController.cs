@@ -31,6 +31,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(jewelry.Model.Sale.ExportShipment.GenerateNumber.Response))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> GenerateNumber()
         {
             try
@@ -49,6 +50,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(jewelry.Model.Sale.ExportShipment.Upsert.Response))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> Upsert([FromBody] jewelry.Model.Sale.ExportShipment.Upsert.Request request)
         {
             try
@@ -67,6 +69,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(jewelry.Model.Sale.ExportShipment.Get.Response))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:view")]
         public async Task<IActionResult> Get(string running)
         {
             try
@@ -85,6 +88,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(IQueryable<jewelry.Model.Sale.ExportShipment.List.Response>))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:view")]
         public DataSourceResult List([FromBody] jewelry.Model.Sale.ExportShipment.List.Request request)
         {
             try
@@ -102,6 +106,7 @@ namespace Jewelry.Api.Controllers.Sale
         [HttpPut]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> Delete(string running)
         {
             try
@@ -120,6 +125,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(jewelry.Model.Sale.ExportShipment.AddItems.Response))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> AddItems([FromBody] jewelry.Model.Sale.ExportShipment.AddItems.Request request)
         {
             try
@@ -138,6 +144,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(jewelry.Model.Sale.ExportShipment.RemoveItems.Response))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> RemoveItems([FromBody] jewelry.Model.Sale.ExportShipment.RemoveItems.Request request)
         {
             try

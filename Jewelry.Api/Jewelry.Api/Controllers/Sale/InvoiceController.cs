@@ -30,6 +30,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("Create")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> Create(jewelry.Model.Sale.Invoice.Create.Request request)
         {
             try
@@ -73,6 +74,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("Get")]
+        [RequirePermission("sale:view")]
         public async Task<IActionResult> Get(jewelry.Model.Sale.Invoice.Get.Request request)
         {
             try
@@ -98,6 +100,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.Accepted, Type = typeof(DataSourceResult))]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:view")]
         public IActionResult List([FromBody] jewelry.Model.Sale.Invoice.List.Request request)
         {
             try
@@ -120,6 +123,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("MoldSuggest")]
+        [RequirePermission("sale:view")]
         public async Task<IActionResult> MoldSuggest(jewelry.Model.Sale.Invoice.MoldSuggest.Request request)
         {
             try
@@ -141,6 +145,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("SaleTeamSuggest")]
+        [RequirePermission("sale:view")]
         public async Task<IActionResult> SaleTeamSuggest()
         {
             try
@@ -162,6 +167,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("Delete")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> Delete(jewelry.Model.Sale.Invoice.Delete.Request request)
         {
             try
@@ -183,6 +189,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("CancelWithSaleOrder")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> CancelWithSaleOrder(jewelry.Model.Sale.Invoice.CancelWithSaleOrder.Request request)
         {
             try
@@ -204,6 +211,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("CancelAndUnconfirm")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> CancelAndUnconfirm(jewelry.Model.Sale.Invoice.CancelAndUnconfirm.Request request)
         {
             try
@@ -225,6 +233,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpGet("GenerateInvoiceNumber")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> GenerateInvoiceNumber()
         {
             try
@@ -242,6 +251,7 @@ namespace Jewelry.Api.Controllers.Sale
 
         // Invoice Version Endpoints
         [HttpPost("Version/Upsert")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> UpsertVersion(jewelry.Model.Sale.InvoiceVersion.Upsert.Request request)
         {
             try
@@ -263,6 +273,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("Version/Get")]
+        [RequirePermission("sale:view")]
         public async Task<IActionResult> GetVersion(jewelry.Model.Sale.InvoiceVersion.Get.Request request)
         {
             try
@@ -284,6 +295,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("Version/List")]
+        [RequirePermission("sale:view")]
         public IActionResult ListVersions(jewelry.Model.Sale.InvoiceVersion.List.Request request)
         {
             try
@@ -313,6 +325,7 @@ namespace Jewelry.Api.Controllers.Sale
 
         // Invoice Payment Endpoints
         [HttpPost("Payment/Create")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> CreatePayment([FromForm] jewelry.Model.Sale.InvoicePayment.Create.Request request)
         {
             try
@@ -334,6 +347,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("Payment/List")]
+        [RequirePermission("sale:view")]
         public IActionResult GetPaymentList(jewelry.Model.Sale.InvoicePayment.List.Request request)
         {
             try
@@ -362,6 +376,7 @@ namespace Jewelry.Api.Controllers.Sale
         }
 
         [HttpPost("Payment/Delete")]
+        [RequirePermission("sale:create")]
         public async Task<IActionResult> DeletePayment(jewelry.Model.Sale.InvoicePayment.Delete.Request request)
         {
             try
@@ -389,6 +404,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.BadRequest)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:view")]
         public async Task<IActionResult> CreatePrintLog([FromBody] jewelry.Model.Sale.Invoice.PrintLog.Create.Request request)
         {
             try
@@ -414,6 +430,7 @@ namespace Jewelry.Api.Controllers.Sale
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.BadRequest)]
         [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
+        [RequirePermission("sale:view")]
         public IActionResult ListPrintLogs([FromBody] jewelry.Model.Sale.Invoice.PrintLog.List.Request request)
         {
             try
