@@ -437,6 +437,59 @@ namespace Jewelry.Service.ProductionPlan
             }
         }
 
+        private async Task<List<TbtProductionPlan>> ResolveGoldCostPlans(List<(int Id, string ProductionPlanId)> items)
+        {
+            var ids = items.Where(x => x.Id > 0).Select(x => x.Id).Distinct().ToList();
+            var texts = items
+                .Where(x => !string.IsNullOrWhiteSpace(x.ProductionPlanId))
+                .Select(x => x.ProductionPlanId.Trim().Replace("-", "").ToUpperInvariant())
+                .Distinct()
+                .ToList();
+
+            var candidates = await _jewelryContext.TbtProductionPlan
+                .Where(p => ids.Contains(p.Id) || (p.IsActive == true && texts.Contains(p.WoText)))
+                .ToListAsync();
+
+            var resolved = new List<TbtProductionPlan>();
+            for (var i = 0; i < items.Count; i++)
+            {
+                var (id, planText) = items[i];
+                var row = i + 1;
+                var text = string.IsNullOrWhiteSpace(planText) ? null : planText.Trim().Replace("-", "").ToUpperInvariant();
+                TbtProductionPlan plan = null;
+
+                if (id > 0)
+                {
+                    plan = candidates.FirstOrDefault(p => p.Id == id);
+                    if (plan != null && text != null && plan.WoText != text)
+                    {
+                        throw new HandleException($"แถวที่ {row}: เลขแผน {planText} ไม่ตรงกับแผนที่เลือก กรุณาเลือกแผนใหม่");
+                    }
+                }
+
+                if (plan == null && text != null)
+                {
+                    plan = candidates.FirstOrDefault(p => p.IsActive == true && p.WoText == text);
+                }
+
+                if (plan == null)
+                {
+                    throw new HandleException($"{ErrorMessage.NotFound} --> แถวที่ {row}: ไม่พบแผนผลิต {planText ?? "(ไม่ได้เลือก)"}");
+                }
+
+                resolved.Add(plan);
+            }
+
+            var duplicate = resolved.GroupBy(p => p.Id).FirstOrDefault(g => g.Count() > 1);
+            if (duplicate != null)
+            {
+                var p = duplicate.First();
+                throw new HandleException($"ไม่สามารถบันทึกรายการคืนตัวเรือนซ้ำได้: {p.Wo}-{p.WoNumber}");
+            }
+
+            return resolved;
+        }
+
         public async Task<string> CreateGoldCost(GoldCostCreateRequest request)
         {
 
@@ -513,21 +566,7 @@ namespace Jewelry.Service.ProductionPlan
                 if (request.Items != null && request.Items.Any())
                 {
 
-                    var duplicates = request.Items
-                                    .GroupBy(x => x.ProductionPlanId)
-                                    .Where(group => group.Count() > 1)
-                                    .Select(group => group.Key);
-
-                    if (duplicates.Any())
-                    {
-                        throw new HandleException($"ไม่สามารถบันทึกรายการคืนตัวเรือนซ้ำได้: {duplicates.First()}");
-                    }
-
-                    //get all item id
-                    var planIds = request.Items.Select(x => x.Id).ToList();
-                    var productionPlans = (from plan in _jewelryContext.TbtProductionPlan
-                                           where planIds.Contains(plan.Id)
-                                           select plan).ToList();
+                    var resolvedPlans = await ResolveGoldCostPlans(request.Items.Select(x => (x.Id, x.ProductionPlanId)).ToList());
 
                     //var requestTransfer = new jewelry.Model.Production.Plan.Transfer.Request()
                     //{
@@ -535,13 +574,13 @@ namespace Jewelry.Service.ProductionPlan
                     //    TargetStatus = ProductionPlanStatus.Casting,
                     //};
 
-                    foreach (var item in request.Items)
+                    foreach (var (item, getPlan) in request.Items.Zip(resolvedPlans, (i, p) => (i, p)))
                     {
                         var createItem = new TbtProductionPlanCostGoldItem()
                         {
                             No = request.No.ToUpper(),
                             BookNo = request.BookNo.ToUpper(),
-                            ProductionPlanId = item.ProductionPlanId,
+                            ProductionPlanId = $"{getPlan.Wo}-{getPlan.WoNumber}",
                             ReturnWeight = item.ReturnWeight,
                             ReturnQty = item.ReturnQTY,
                             Remark = item.Remark,
@@ -554,17 +593,12 @@ namespace Jewelry.Service.ProductionPlan
 
 
                         // set auto status paln when plan is design
-                        var getPlan = productionPlans.Where(x => x.Id == item.Id).FirstOrDefault();
-                        if (getPlan == null)
-                        {
-                            throw new HandleException($"{ErrorMessage.NotFound} --> ไม่พบแผนผลิต");
-                        }
 
                         if (getPlan.Status == ProductionPlanStatus.Designed)
                         {
                             var createheaderPlan = new jewelry.Model.Production.Plan.Transfer.RequestItem()
                             {
-                                Id = item.Id,
+                                Id = getPlan.Id,
                                 Wo = getPlan.Wo,
                                 WoNumber = getPlan.WoNumber
                             };
@@ -590,7 +624,7 @@ namespace Jewelry.Service.ProductionPlan
                         else if (getPlan.Status != ProductionPlanStatus.Designed
                                  && getPlan.Status != ProductionPlanStatus.Completed)
                         {
-                            await AppendMissingGoldDetailIfNeeded(item.Id, getPlan.Status, request.GoldCode, item.ReturnQTY, item.ReturnWeight, request.Remark);
+                            await AppendMissingGoldDetailIfNeeded(getPlan.Id, getPlan.Status, request.GoldCode, item.ReturnQTY, item.ReturnWeight, request.Remark);
                         }
 
                         #region --- old  method ---
@@ -793,21 +827,7 @@ namespace Jewelry.Service.ProductionPlan
                 if (request.Items != null && request.Items.Any())
                 {
 
-                    var duplicates = request.Items
-                                    .GroupBy(x => x.ProductionPlanId)
-                                    .Where(group => group.Count() > 1)
-                                    .Select(group => group.Key);
-
-                    if (duplicates.Any())
-                    {
-                        throw new HandleException($"ไม่สามารถบันทึกรายการคืนตัวเรือนซ้ำได้: {duplicates.First()}");
-                    }
-
-                    //get all item id
-                    var planIds = request.Items.Select(x => x.Id).ToList();
-                    var productionPlans = (from plan in _jewelryContext.TbtProductionPlan
-                                           where planIds.Contains(plan.Id)
-                                           select plan).ToList();
+                    var resolvedPlans = await ResolveGoldCostPlans(request.Items.Select(x => (x.Id, x.ProductionPlanId)).ToList());
 
                     //var requestTransfer = new jewelry.Model.Production.Plan.Transfer.Request()
                     //{
@@ -815,7 +835,7 @@ namespace Jewelry.Service.ProductionPlan
                     //    TargetStatus = ProductionPlanStatus.Casting,
                     //};
 
-                    foreach (var item in request.Items)
+                    foreach (var (item, getPlan) in request.Items.Zip(resolvedPlans, (i, p) => (i, p)))
                     {
                         //if (string.IsNullOrEmpty(item.ProductionPlanId))
                         //{ }
@@ -823,7 +843,7 @@ namespace Jewelry.Service.ProductionPlan
                         {
                             No = data.No.ToUpper(),
                             BookNo = data.BookNo.ToUpper(),
-                            ProductionPlanId = item.ProductionPlanId,
+                            ProductionPlanId = $"{getPlan.Wo}-{getPlan.WoNumber}",
                             ReturnWeight = item.ReturnWeight,
                             ReturnQty = item.ReturnQTY,
                             Remark = item.Remark,
@@ -834,17 +854,12 @@ namespace Jewelry.Service.ProductionPlan
                         createItems.Add(createItem);
 
                         // set auto status paln when plan is design
-                        var getPlan = productionPlans.Where(x => x.Id == item.Id).FirstOrDefault();
-                        if (getPlan == null)
-                        {
-                            throw new HandleException($"{ErrorMessage.NotFound} --> ไม่พบแผนผลิต");
-                        }
 
                         if (getPlan.Status == ProductionPlanStatus.Designed)
                         {
                             var createheaderPlan = new jewelry.Model.Production.Plan.Transfer.RequestItem()
                             {
-                                Id = item.Id,
+                                Id = getPlan.Id,
                                 Wo = getPlan.Wo,
                                 WoNumber = getPlan.WoNumber
                             };
@@ -853,7 +868,7 @@ namespace Jewelry.Service.ProductionPlan
                         else if (getPlan.Status != ProductionPlanStatus.Designed
                                  && getPlan.Status != ProductionPlanStatus.Completed)
                         {
-                            await AppendMissingGoldDetailIfNeeded(item.Id, getPlan.Status, request.GoldCode, item.ReturnQTY, item.ReturnWeight, request.Remark);
+                            await AppendMissingGoldDetailIfNeeded(getPlan.Id, getPlan.Status, request.GoldCode, item.ReturnQTY, item.ReturnWeight, request.Remark);
                         }
                     }
                 }
