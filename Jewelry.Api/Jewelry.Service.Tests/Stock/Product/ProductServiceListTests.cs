@@ -91,6 +91,16 @@ public class ProductServiceListTests
     }
 
     [Fact]
+    public void List_ProductNumber_MatchesSkuProductNumber()
+    {
+        using var context = CreateContext();
+        var service = CreateService(context);
+        Assert.Equal(4, service.List(new ListModel.Search { ProductNumber = "r-100" }).Count());
+        Assert.Equal(3, service.List(new ListModel.Search { ProductNumber = "P1" }).Count());
+        Assert.Empty(service.List(new ListModel.Search { ProductNumber = "ZZZ" }));
+    }
+
+    [Fact]
     public void List_Pieces_ExactPairNormalizesDashes()
     {
         using var context = CreateContext();

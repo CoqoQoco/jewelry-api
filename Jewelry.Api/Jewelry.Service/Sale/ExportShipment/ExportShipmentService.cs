@@ -3,6 +3,7 @@ using Jewelry.Data.Context;
 using Jewelry.Data.Models.Jewelry;
 using Jewelry.Service.Base;
 using Jewelry.Service.Helper;
+using Jewelry.Service.Stock.Product;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
@@ -233,6 +234,15 @@ public class ExportShipmentService : BaseService, IExportShipmentService
             candidatePieces = await _jewelryContext.TbtStockPiece
                 .Include(p => p.SkuCodeNavigation)
                 .Where(p => stockNumbersSet.Contains(p.StockNumber) && p.Status == "IN_STOCK")
+                .ToListAsync();
+        }
+        else if (request.Search != null)
+        {
+            request.Search.PieceStatus = "IN_STOCK";
+            candidatePieces = await _jewelryContext.TbtStockPiece
+                .Include(p => p.SkuCodeNavigation)
+                .Where(p => p.Status == "IN_STOCK")
+                .ApplyListSearch(_jewelryContext, request.Search)
                 .ToListAsync();
         }
         else

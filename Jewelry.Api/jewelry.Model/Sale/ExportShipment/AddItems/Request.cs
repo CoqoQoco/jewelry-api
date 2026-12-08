@@ -5,6 +5,7 @@ public class Request
     public string Running { get; set; }
     public List<string>? StockNumbers { get; set; }
     public Filter? Filter { get; set; }
+    public jewelry.Model.Stock.Product.List.Search? Search { get; set; }
 }
 
 public class Filter
