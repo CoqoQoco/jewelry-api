@@ -11,6 +11,7 @@ namespace jewelry.Model.Receipt.Production.Confirm
         public string ReceiptNumber { get; set; }
         public string Wo { get; set; }
         public int WoNumber { get; set; }
+        public string? ProductionType { get; set; }
 
         public List<ConfirmStock> Stocks { get; set; }
     }

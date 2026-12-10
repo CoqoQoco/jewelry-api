@@ -168,6 +168,8 @@ public async Task<Draft.Create.Response> Darft(Draft.Create.Request request)
 
 #### 3. **Confirm() - Material Validation** ✅
 
+> **ประเภทโลหะ (TK202612100001)**: ถ้า `plan.Type` ว่าง (แผนเก่า) และยังไม่เคยรับ (`QtyRunning == 0`) จะใช้ `Request.ProductionType` (ต้องตรง `tbm_gold.name_en`) แล้วบันทึกลง `plan.Type`; ตัดสินแผนเงินด้วย `MetalClassifier.IsSilver(effectiveType)` — ถ้าไม่ส่ง/รับบางส่วนแล้ว ถือเป็นทอง (1 รหัส = 1 ชิ้น)
+
 **Location**: Lines 800-1000  
 **Purpose**: Finalizes receipt with material breakdown validation
 

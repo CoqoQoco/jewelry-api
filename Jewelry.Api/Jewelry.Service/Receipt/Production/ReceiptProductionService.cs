@@ -416,7 +416,7 @@ namespace Jewelry.Service.Receipt.Production
                         StockReceiptNumber = receipt.StockReceiptNumber,
                         StockNumber = null,
 
-                        ProductNumber = query.plan.Type == "Silver" ? response.ProductNumber : $"{response.ProductNumber}-{running.ToString()}",
+                        ProductNumber = MetalClassifier.IsSilver(query.plan.Type) ? response.ProductNumber : $"{response.ProductNumber}-{running.ToString()}",
                         ProductNameTH = query.plan.ProductName,
                         ProductNameEN = query.plan.ProductName,
 
@@ -503,7 +503,36 @@ namespace Jewelry.Service.Receipt.Production
             var updateReceiptItem = new List<TbtStockProductReceiptItem>();
 
             // แผนเงิน: auto-group แถวที่เหมือนกัน (key ดู BuildSilverLotGroupKey) ให้ใช้เลขวิ่งเดียวกัน (1 ล็อต)
-            var isSilverPlan = query.plan.Type == "Silver";
+            var effectiveType = query.plan.Type;
+            var assignPlanType = false;
+            if (!string.IsNullOrWhiteSpace(request.ProductionType))
+            {
+                var requestedType = request.ProductionType.Trim();
+                if (!string.IsNullOrWhiteSpace(query.plan.Type))
+                {
+                    if (!string.Equals(query.plan.Type.Trim(), requestedType, StringComparison.OrdinalIgnoreCase)
+                        && MetalClassifier.IsSilver(requestedType) != MetalClassifier.IsSilver(query.plan.Type))
+                    {
+                        throw new HandleException($"แผนนี้ถูกระบุโลหะเป็น {query.plan.Type} แล้ว กรุณาโหลดหน้าใหม่");
+                    }
+                }
+                else if (query.receipt.QtyRunning == 0)
+                {
+                    var gold = _jewelryContext.TbmGold
+                        .AsNoTracking()
+                        .Where(x => x.IsActive)
+                        .AsEnumerable()
+                        .FirstOrDefault(x => string.Equals(x.NameEn, requestedType, StringComparison.OrdinalIgnoreCase));
+                    if (gold == null)
+                    {
+                        throw new HandleException($"ไม่พบประเภทโลหะ --> {requestedType}");
+                    }
+
+                    effectiveType = gold.NameEn;
+                    assignPlanType = true;
+                }
+            }
+            var isSilverPlan = MetalClassifier.IsSilver(effectiveType);
             var silverLotRunningByKey = new Dictionary<string, string>();
             var stockNumbersWithMaterialsPersisted = new HashSet<string>();
 
@@ -581,6 +610,7 @@ namespace Jewelry.Service.Receipt.Production
                 if (topUpNumber != null)
                 {
                     var topUpProduct = match.MapNewStockProduction(query.receipt, query.plan, stock, topUpNumber, CurrentUsername);
+                    topUpProduct.ProductionType = effectiveType;
                     var topUpResponse = topUpProduct.MapResponseNewStockProduction();
                     topUpResponse.IsTopUp = true;
                     response.Stocks.Add(topUpResponse);
@@ -624,6 +654,7 @@ namespace Jewelry.Service.Receipt.Production
                 }
 
                 var newProduct = match.MapNewStockProduction(query.receipt, query.plan, stock, _stockRunning, CurrentUsername);
+                newProduct.ProductionType = effectiveType;
                 newProduct.ProductCost = productCostPerUnit;
                 var newProductResponse = newProduct.MapResponseNewStockProduction();
                 newStocks.Add(newProduct);
@@ -872,6 +903,13 @@ namespace Jewelry.Service.Receipt.Production
             if (newMovements.Any())
             {
                 _jewelryContext.TbtStockMovement.AddRange(newMovements);
+            }
+
+            if (assignPlanType)
+            {
+                query.plan.Type = effectiveType;
+                query.plan.UpdateBy = CurrentUsername;
+                query.plan.UpdateDate = DateTime.UtcNow;
             }
 
             await _jewelryContext.SaveChangesAsync();
