@@ -80,6 +80,7 @@ Jewelry.Data/Migrations/
 - ใช้ `IF NOT EXISTS` สำหรับทุก `CREATE TABLE` และ `CREATE INDEX`
 - ใช้ `ON CONFLICT DO NOTHING` สำหรับ seed INSERT
 - ใส่ comment อธิบาย status/enum values เสมอ
+- **ตาราง/คอลัมน์ใหม่ที่เก็บความลับ** (password, hash, token, device key ฯลฯ) → ถอนสิทธิ์ role อ่านอย่างเดียวของ Claude (`claude_ro`) ในไฟล์ migration เดียวกัน: ตารางใหม่ `REVOKE SELECT ON <table> FROM claude_ro;` แล้ว `GRANT SELECT (<คอลัมน์ที่ไม่ลับ>) ON <table> TO claude_ro;` · คอลัมน์ใหม่ที่**ไม่ลับ**ในตารางลับเดิม (`tbt_user`, `tbm_account`, `tbt_label_station_key`, `tbt_ai_token`, `tbt_ai_auth_code`) ต้อง `GRANT SELECT (<col>) ... TO claude_ro` เอง ไม่งั้น Claude อ่านไม่ได้ — ที่มา TK202612030009 · รายละเอียด `docs/mcp-readonly-role.md` ที่รากงาน
 
 ---
 
